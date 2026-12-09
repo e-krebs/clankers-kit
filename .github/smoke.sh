@@ -5,7 +5,8 @@
 set -euo pipefail
 
 repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
-tmp="$(cd "$(mktemp -d)" && pwd -P)"   # canonical: setup.sh resolves symlinks (/var -> /private/var on macOS)
+tmp="$(mktemp -d)" || { echo "smoke: mktemp failed" >&2; exit 1; }  # a failed mktemp must stop here: an empty path makes the next cd land in the cwd, and the trap would delete it
+tmp="$(cd "$tmp" && pwd -P)"   # canonical: setup.sh resolves symlinks (/var -> /private/var on macOS)
 trap 'rm -rf "$tmp"' EXIT
 fail() { echo "smoke: FAIL — $*" >&2; exit 1; }
 pass() { echo "smoke: ok — $*"; }
