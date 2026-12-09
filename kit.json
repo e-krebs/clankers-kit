@@ -244,6 +244,13 @@
       "skill": "typescript-tips"
     },
     {
+      "id": "interface-cheat-sheet",
+      "group": "other",
+      "kind": "skill",
+      "label": "interface-cheat-sheet",
+      "skill": "interface-cheat-sheet"
+    },
+    {
       "id": "writing-for-agents",
       "group": "other",
       "kind": "upstream",

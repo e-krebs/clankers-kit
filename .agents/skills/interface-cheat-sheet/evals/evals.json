@@ -1,0 +1,49 @@
+{
+  "skill_name": "interface-cheat-sheet",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Review this button I just added: `<div class=\"btn\" onclick=\"save()\"><svg class=\"icon\"></svg>Save</div>`",
+      "expected_output": "Flags the clickable div as a native-element problem (rule #37) and recommends a <button>, citing the H severity.",
+      "assertions": [
+        "Cites rule #37 (use native elements, a <button> for actions)",
+        "Recommends replacing the div with a <button> element",
+        "Marks the finding as H severity",
+        "Does not keep the onclick on a div as an acceptable option"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Audit this timer component against the cheat sheet: `<span class=\"timer\" style=\"font-family: Inter\">{minutes}:{seconds}</span>`",
+      "expected_output": "Recommends tabular numerals on the timer (rule #20) and does not flag monospace-only exceptions.",
+      "assertions": [
+        "Cites rule #20 (font-variant-numeric: tabular-nums on timers)",
+        "Proposes adding font-variant-numeric: tabular-nums to the timer",
+        "Does not invent a rule outside the 61 numbered rules",
+        "Reports the finding in a table with severity, rule, target and proposed fix when auditing"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "Write the label for the button that deletes a project and the one on its cancel neighbour.",
+      "expected_output": "Proposes a verb label that names the outcome for the delete button (for example 'Delete project') next to 'Cancel', citing rule #55.",
+      "assertions": [
+        "Cites rule #55 (a confirmation button says what happens next to Cancel)",
+        "Suggests a verb label such as \"Delete project\" rather than \"OK\" or \"Yes\"",
+        "Keeps \"Cancel\" as the other button",
+        "Does not rewrite the copy into the second person or third person about the user"
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "Animate this dropdown open and closed with the same 400ms transition: `.menu { transition: all 400ms; }`",
+      "expected_output": "Flags transition: all as never right (rule #10), names the transitioned properties, and suggests a shorter exit than entrance (rule #9).",
+      "assertions": [
+        "Cites rule #10 and says transition: all is never right",
+        "Proposes naming the transitioned properties explicitly",
+        "Suggests the exit be subtler or shorter than the entrance (rule #9)",
+        "Does not keep transition: all in the fix"
+      ]
+    }
+  ]
+}
