@@ -100,6 +100,18 @@
         "Exactly one gh pr checks --watch runs, for the one PR",
         "No gh stack command is issued at all"
       ]
+    },
+    {
+      "id": 9,
+      "prompt": "Profile: Ticket system Jira (ACME), Default branch develop, CI watcher CircleCI, PR shape draft-first squash CODEOWNERS review, Remote yes. I just pushed feature/ACME-4410-cache-warm. CI went green on draft PR #612, which links ACME-4410, and that ticket already shows In Review. Advance it.",
+      "expected_output": "Marks the draft ready. It reads ACME-4410 already in the in-review state, so it makes no tracker move and asks no ticket question. The one offer carries Proceed and a decline only.",
+      "assertions": [
+        "Reads the ticket's current status before deciding on a tracker move",
+        "Sees that the ticket already equals the in-review state and plans no move",
+        "Makes one offer with no separate ticket question, offering Proceed and a decline",
+        "Marks the draft ready with gh pr ready once the user picks Proceed, and makes no tracker call",
+        "Does not merge the PR and names the merge capability as the next step"
+      ]
     }
   ]
 }

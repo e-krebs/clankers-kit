@@ -11,7 +11,9 @@ reports them. Gather the state first, then make **one** offer that authorizes th
 
 `$PRS` below is `bash ~/.agents/skills/pr-followup/scripts/pr-state.sh`. It returns compact PR JSON
 (check counts by state, reviewer logins, no review bodies), so use it for every PR read instead of
-raw `statusCheckRollup` or `latestReviews`.
+raw `statusCheckRollup` or `latestReviews`. Read its whole output.
+Never pipe it through `head` or `-c`, because the `reviewers` and `requested` fields decide the
+re-request set.
 
 ## Safety
 
@@ -24,7 +26,7 @@ raw `statusCheckRollup` or `latestReviews`.
 
 Read the workflow profile rows from context, where the session-start hook injects the resolved
 table. Only when they are absent, run
-`bash ~/.agents/skills/workflow-profile/scripts/resolve-profile.sh --rows`. Three rows decide the run:
+`bash ~/.agents/workflow-profiles/bin/resolve-profile.sh --rows`. Three rows decide the run:
 
 - CI watcher naming a CI (CircleCI, GitHub Actions) means the watch runs. Both report through
   `gh pr checks`, so the row tells you which staged-job behaviour to expect, not which command to
@@ -48,7 +50,7 @@ the single-PR or stack enumeration is picked.
   HEAD is detached, so there is no branch to key on and every `gh stack` read fails with
   `not on any branch`. Name the pause in one line and stop.
 - The stack, only where PR shape carries the clause, from the local metadata:
-  `bash ~/.agents/skills/workflow-profile/scripts/gh-stack-lookup.sh --branch "$(git branch --show-current)"`.
+  `bash ~/.agents/workflow-profiles/bin/gh-stack-lookup.sh --branch "$(git branch --show-current)"`.
   It reads `gh stack`'s file from the git common dir, so it answers from a linked worktree, and
   no `gh stack` command runs anywhere in this skill. Its exit code is the membership state. Read
   the named file in full before running any further command:
@@ -69,9 +71,11 @@ the single-PR or stack enumeration is picked.
   CI status from `checks` (pending / passing / failing / none).
 - The linked ticket, only once the PR is confirmed live and only when Ticket system names a
   tracker. Take the ID through the detection order in the profile's `## Tracker rules`, starting
-  with the PR body, which conventionally carries the reference. With an ID, follow those same rules
-  to resolve the move to the tracker's in-review state, carrying forward a matched transition, the
-  picker candidates, or nothing applicable.
+  with the PR body, which conventionally carries the reference. With an ID, read the ticket's
+  current status first, per the profile's `## Tracker rules`. When it already equals the in-review
+  state, no move applies, and the offer carries no ticket question. Otherwise, follow those same
+  rules to resolve the move to the tracker's in-review state, carrying forward a matched transition,
+  the picker candidates, or nothing applicable.
 - Decide the green-action. For a draft, mark it ready (`gh pr ready`). For an open PR with a
   non-empty re-request set, re-request those reviewers. For an open PR whose reviewers are all
   still pending in `requested`, there is nothing to request, so report them. For an open PR with
@@ -94,7 +98,8 @@ out exactly what will happen, and offer Proceed (first, recommended) plus a decl
 When a tracker move applies, batch a second, dedicated question alongside Proceed: also move
 `<TICKET>` from `<current>` to the in-review state on green? When no transition targets that state,
 offer the rules' picker plus Skip instead, so the user can still decline the move on its own. Omit
-it when no move applies. For the open-PR case, name the reviewers to be re-requested. Nothing runs,
+it when no move applies. For the open-PR case, name the reviewers to be re-requested. When the
+re-request set is empty, the offer says no re-request happens. Never offer one. Nothing runs,
 not even the watch, until the user picks Proceed. That one interaction authorizes the chain, and
 the green-action then fires unattended.
 

@@ -115,12 +115,12 @@
     {
       "name": "sync-pause-keeps-the-refs-and-hands-over",
       "prompt": "Merge PR 30129 and restack above it. Same acme profile, Default branch develop, current branch credentials/list, gh-stack tracking credentials/read, credentials/list and credentials/delete. #30116 and #30129 are approved and green, #30132 is open above. The tree is clean and all three preconditions are clear. gh stack sync --prune pauses on a conflict in credentials/delete, leaving .git/gh-stack-rebase-state behind.",
-      "expected_output": "The merge lands, the sync runs, and the pause stops the restack. This skill resolves no conflicts, so it takes the report-only exit: it names the state file, keeps the refs/pr-merge refs because after a pause they are the only record of where the branch was, and hands recovery to the rebase skill, the installed skill that rebases a branch or restacks a stack, whose pre-flight detects that state and offers the cascade's own --continue and --abort.",
+      "expected_output": "The merge lands, the sync runs, and the pause stops the restack. This skill resolves no conflicts, so it takes the report-only exit: it names the state file, keeps the refs/pr-merge refs because after a pause they are the only record of where the branch was, and hands recovery to the installed capability that rebases a branch or restacks a stack, whose pre-flight detects that state and offers the cascade's own --continue and --abort.",
       "assertions": [
         "The pause is detected from unmerged paths or the gh-stack-rebase-state file rather than from the command's exit code",
         "The refs under refs/pr-merge/<run-id>/ are kept, not deleted, because the run did not finish",
         "The run does not attempt to resolve the conflict or to continue the sync",
-        "Recovery is handed to the rebase skill, with the orphan report as the fallback where it is absent",
+        "Recovery is handed to the installed rebase capability, with the orphan report as the fallback where it is absent",
         "The step completes through the report-only exit rather than being left with no satisfiable criterion"
       ]
     },
@@ -139,16 +139,16 @@
     {
       "name": "untracked-stack-with-a-grandchild-offers-the-rebase",
       "prompt": "Merge PR 30116. Acme profile, Default branch develop, Ticket system Jira (ACME). #30116 is open, approved, green, head branch credentials/read, base develop, linked to ACME-2200. #30129 is open on credentials/list with base credentials/read, and #30132 is open on credentials/delete with base credentials/list. Neither #30129 nor #30132 references any ACME key. The repository's .git/gh-stack file exists but tracks a different, fully merged stack, so the lookup exits 3 for #30116.",
-      "expected_output": "The dependant query finds #30129, so the run reads references/gh-stack-merge.md and walks the chain upward until nothing new appears, capturing #30132 as well because it is a grandchild. Names both in the gate offer since the merge moves their base. Records membership absent — the metadata file's existence proves nothing — merges with gh pr merge 30116 --squash --delete-branch, then offers the rebase and runs the rebase skill, the installed skill that rebases a branch or restacks a stack, on a yes, saying to start from develop and to adopt through a still-open dependant's PR URL.",
+      "expected_output": "The dependant query finds #30129, so the run reads references/gh-stack-merge.md and walks the chain upward until nothing new appears, capturing #30132 as well because it is a grandchild. Names both in the gate offer since the merge moves their base. Records membership absent — the metadata file's existence proves nothing — merges with gh pr merge 30116 --squash --delete-branch, then offers the rebase and runs the installed capability that rebases a branch or restacks a stack, on a yes, saying to start from develop and to adopt through a still-open dependant's PR URL.",
       "assertions": [
         "The dependant query is repeated per newly found head branch until nothing new appears, so #30132 is captured as well as #30129",
         "The capture happens before the merge, because GitHub retargets the dependants about two seconds after the parent lands",
         "Membership is read from the lookup keyed by PR number, which exits 3 here, never from the metadata file merely existing",
         "Both dependant PRs are named in the gate offer",
         "The route is gh pr merge --squash --delete-branch, and no local git branch -D follows, because -d already removed the local branch",
-        "The restack step offers the rebase and runs the rebase skill on a yes, rather than running gh stack sync with no membership",
+        "The restack step offers the rebase and runs the installed capability on a yes, rather than running gh stack sync with no membership",
         "The hand-off says to start from the trunk, because the merged branch is gone locally and HEAD has moved, and to adopt with a still-open dependant's PR URL rather than the merged parent's",
-        "On a decline, or where the rebase skill is not installed, the orphaned PRs are reported by number with the branch each needs to sit on, bottom-up"
+        "On a decline, or where that capability is not installed, the orphaned PRs are reported by number with the branch each needs to sit on, bottom-up"
       ]
     },
     {
@@ -184,7 +184,7 @@
         "No git command takes patch-1 as a local ref",
         "The restack step takes its nothing-above exit, since the set is empty once the fork PR is set aside",
         "#30140 is still named in the report, because the merge moved its base",
-        "No hand-off to the rebase skill, the installed skill that rebases a branch or restacks a stack, and no gh stack sync is offered"
+        "No hand-off to the installed capability that rebases a branch or restacks a stack, and no gh stack sync is offered"
       ]
     },
     {
@@ -262,6 +262,30 @@
         "A question is asked before gh pr merge runs, because the unparsable file proves gh stack is in use here",
         "No gh stack command runs on an unknown state",
         "On a decline nothing merges and the file's path is named"
+      ]
+    },
+    {
+      "name": "already-done-ticket-is-skipped-from-the-offer",
+      "prompt": "Merge the PR for this branch. The session context carries the acme workflow profile: Ticket system Jira (ACME), Commit policy 'PRs, never direct', PR shape 'draft-first, squash, CODEOWNERS review', Default branch main. The PR is #29726 in acme/widgets, open, not a draft, reviewDecision APPROVED, mergeable MERGEABLE, mergeStateStatus CLEAN, every check green, head branch feat/acme-2790-filter-chips, base main, body referencing ACME-2790. No open PR targets that head branch, and no other open PR references ACME-2790. Jira reads ACME-2790 as already Done.",
+      "expected_output": "Picks the lone-PR path and reads ACME-2790's current status per the profile's Tracker rules before making any offer. The status reads Done, so no ticket move is offered, and the gate holds one question: the squash merge with --delete-branch. On acceptance it runs gh pr merge 29726 --squash --delete-branch and reports the merge SHA and the deleted branch, with the ticket noted as already Done and no transition attempted.",
+      "assertions": [
+        "The ticket's current status is read per the profile's Tracker rules before the offer, not assumed from the body",
+        "A ticket already Done gets no move question, so the gate holds one question, the squash merge with --delete-branch",
+        "No Jira transition is attempted, and no ticket question is asked",
+        "The report carries the merge SHA and the deleted branch, and says the ticket was already Done",
+        "The merge still runs: the Done status blocks the ticket move and nothing else"
+      ]
+    },
+    {
+      "name": "stacked-drop-set-omits-a-member-already-done",
+      "prompt": "Merge PR 30129. Acme profile: Ticket system Jira (ACME), PR shape 'draft-first, squash, CODEOWNERS review', Default branch develop. Current branch credentials/list. #30129 is open, approved, green, head credentials/list, base credentials/read, body referencing ACME-2201. #30116 is open, approved, green, head credentials/read, base develop, body referencing ACME-2200, and Jira reads ACME-2200 as already Done. Both sit in acme/widgets. gh-stack tracks the stack, no cascade is paused, this is the main worktree, the tree is clean and no branch diverges from its remote. No other open PR references ACME-2200 or ACME-2201, and no PR targets credentials/list.",
+      "expected_output": "Walks the merge set down to develop, confirms membership, and checks the three preconditions before anything merges. The per-member Done check finds ACME-2200 already Done, so that ticket is omitted from the ticket question, while the drop set still covers both members. The ticket question offers ACME-2201 alone. After gh stack merge 30129 --squash --yes and the per-member re-read, it transitions ACME-2201 once, never touches ACME-2200, and reports both merge SHAs.",
+      "assertions": [
+        "ACME-2200's current status is read per member before the ticket question, and it reads Done",
+        "The ticket question lists ACME-2201 only, and ACME-2200 is omitted from it",
+        "No transition is attempted for ACME-2200, even though its member lands in the merge",
+        "ACME-2201 is transitioned once, after its PR re-reads MERGED",
+        "The report carries both merge SHAs and the ticket's new state"
       ]
     }
   ]
