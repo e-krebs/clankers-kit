@@ -1,0 +1,46 @@
+{
+  "evals": [
+    {
+      "name": "full-deck-runs-the-design-interview-before-slides",
+      "prompt": "Build me a 20-minute meetup talk deck about our migration off moment.js, as a self-contained HTML file.",
+      "expected_output": "Asks duration, audience and deliverable in one AskUserQuestion; grounds the content in the real repo; writes a story map with Arc, Rules and Open points and gets it approved; runs the design interview (batched questions, then a throwaway preview page with 3 to 5 labelled directions iterated until one is picked) before building any real slide; records the rules in the story map.",
+      "assertions": [
+        "No deck slide is built before the story map is approved",
+        "Design questions and the preview page happen after the story map and before the first slide",
+        "The story map file has Arc, Rules and Open points sections",
+        "The picked direction and the answered rules are written into the Rules section"
+      ]
+    },
+    {
+      "name": "slide-review-one-slide-per-question",
+      "prompt": "The deck is built. Review it with me slide by slide.",
+      "expected_output": "Captures each slide's states with scripts/shot.js (final and intermediate), reads the captures, asks one AskUserQuestion per slide in order, re-confirms after each change, never moves on without approval, offers three wordings for a title or closing line, and applies an emerging rule to the whole deck before returning to the current slide.",
+      "assertions": [
+        "Exactly one slide per AskUserQuestion call",
+        "The next slide waits for explicit approval",
+        "Intermediate click states are captured, not only the final state",
+        "A rule stated during the review is applied deck-wide and written to the story map"
+      ]
+    },
+    {
+      "name": "outline-only-stops-at-the-story-map",
+      "prompt": "I only need an outline for a 10-minute lightning talk on hooks for coding agents.",
+      "expected_output": "Runs the interview, grounds the content, hands back the act-by-act story map and stops; no design interview, no HTML.",
+      "assertions": [
+        "No HTML file is written",
+        "No design interview is run",
+        "The story map is the deliverable"
+      ]
+    },
+    {
+      "name": "real-interface-asks-fidelity-first",
+      "prompt": "Slide 22 should show our internal campaign dashboard.",
+      "expected_output": "Before the first render, asks with two named options whether the slide is a faithful cropped capture or a reduced miniature readable from the back of the room, states the anonymisation rule, and notes the figures' source in the story map.",
+      "assertions": [
+        "The fidelity versus legibility question is asked before building",
+        "Names, numbers and private URLs are fabricated or removed",
+        "The data source is noted in the story map"
+      ]
+    }
+  ]
+}
