@@ -1,0 +1,5 @@
+interface:
+  display_name: "General Slide Deck"
+  short_description: "Use when preparing a talk deck (conference, meetup, keynote, all-hands, exec, customer) for a broad or non-technical audience."
+policy:
+  allow_implicit_invocation: false
