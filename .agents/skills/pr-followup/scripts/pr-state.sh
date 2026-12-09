@@ -3,6 +3,7 @@
 # Usage: pr-state.sh [<pr>] [--stack]   summary JSON (--stack adds baseRefName, isCrossRepository)
 #        pr-state.sh --checks <pr>      check counts by state, e.g. {"SUCCESS":13,"PENDING":2}
 #        pr-state.sh --failing <pr>     one {name,state,url} per check that is not passing
+# The long body key comes last, so a clipped read still holds the decision fields.
 # Exits non-zero, gh's error on stderr, when no PR resolves.
 set -uo pipefail
 
@@ -26,7 +27,7 @@ done
 
 exec gh pr view ${pr[@]+"${pr[@]}"} \
   --json "number,state,isDraft,url,title,body,author,latestReviews,reviewRequests,headRefName,statusCheckRollup$extra" \
-  --jq "{number, state, isDraft, url, title, body, author: .author.login, headRefName$stack,
+  --jq "{number, state, isDraft, url, title, author: .author.login, headRefName$stack,
     reviewers: ([.latestReviews[].author.login] | unique),
     requested: [.reviewRequests[] | (.login // .slug)],
-    checks: ($counts)}"
+    checks: ($counts), body}"

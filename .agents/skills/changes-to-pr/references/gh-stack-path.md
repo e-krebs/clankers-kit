@@ -28,7 +28,7 @@ runs at P2 or P3.
   commit: report the paused cascade and say the rebase capability resolves it first. Nothing has
   been committed, so there is nothing to unwind.
 - The stack, from the metadata. Run
-  `bash ~/.agents/skills/workflow-profile/scripts/gh-stack-lookup.sh --branch "$(git branch --show-current)"`.
+  `bash ~/.agents/workflow-profiles/bin/gh-stack-lookup.sh --branch "$(git branch --show-current)"`.
   It reads `gh stack`'s file from the git common dir, so it answers from a linked worktree. Exit
   0 is present: one line per stack listing this branch, members bottom to top (on two lines,
   ask which). Exit 3 or 4 is absent. Exit 5, 2 or 127 is unknown (on 127, say the profile helper
@@ -173,7 +173,7 @@ files, report that and leave HEAD where it is. Never stash.
 - Scope: only the branches this run created or committed to, bottom to top. Existing members and
   the user's own `<bottom>` commits are not re-verified, on purpose, yet the same submit publishes
   any unpushed commits they carry.
-- Profile row: when `resolve-profile.sh --verify-commands` prints nothing, skip P3b. Gate 2 says so, and the P6 report
+- Profile row: when the context "Verify commands" lines read `none` (or `resolve-profile.sh --verify-commands` prints nothing), skip P3b. Gate 2 says so, and the P6 report
   states the skip.
 - Delegation: one worker per branch, one at a time, bottom to top, because they share one
   worktree. Pick the tier from the shape of the work in `~/.agents/workflow-models/tiers.md`: running
@@ -182,8 +182,8 @@ files, report that and leave HEAD where it is. Never stash.
   failing lines. Each command gets a 10-minute timeout, and a timeout counts as a failing check that stops the run.
   To allow longer, the user runs the commands themselves, then re-runs the skill.
   The report is at most 15 lines: each failing command's lines only.
-- Row: the commands are the lines of
-  `bash ~/.agents/skills/workflow-profile/scripts/resolve-profile.sh --verify-commands`, as
+- Row: the commands are the context "Verify commands" lines, else the lines of
+  `bash ~/.agents/workflow-profiles/bin/resolve-profile.sh --verify-commands`, as
   `<dir><TAB><command>`. Never split the row yourself. A non-empty dir binds every command. The
   worker runs `cd <repo root>/<dir>`, skipped only when the session cwd already is that dir. Each
   command runs as one shell command, so `;`, `|`, `&&` and `$(...)` inside it are fine. The

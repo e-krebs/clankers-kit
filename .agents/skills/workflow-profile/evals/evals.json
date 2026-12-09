@@ -3,11 +3,11 @@
     {
       "name": "fresh-remote-repo-proposes-org-template",
       "prompt": "Set up the workflow profile for this repo. Its origin is git@github.com:acme/widgets.git and no profile file exists yet.",
-      "expected_output": "Resolves the real profiles directory with readlink, reports that neither acme.md nor repos/widgets.md exists, and proposes a full twelve-row org template with Git source 'GitHub (acme)', Default branch from origin/HEAD (else main), Ticket system none, CI watcher none, PR shape n/a, Remote yes, the three repo facts as —, and Reviewers listing only the review agents actually installed. Asks about the deltas in a single batched question call before writing anything.",
+      "expected_output": "Resolves the real profiles directory with readlink, reports that neither acme.md nor repos/widgets.md exists, and proposes a full thirteen-row org template with Git source 'GitHub (acme)', Default branch from origin/HEAD (else main), Ticket system none, CI watcher none, PR shape n/a, Remote yes, the three repo facts as —, and Reviewers listing only the review agents actually installed. Asks about the deltas in a single batched question call before writing anything.",
       "assertions": [
         "Parses owner and repo from the ssh remote form",
         "Resolves the profiles directory via readlink and writes through the real path",
-        "Proposes all twelve rows in order with the documented defaults",
+        "Proposes all thirteen rows in order with the documented defaults",
         "Reviewers lists only installed review agents (codex only if on PATH)",
         "Exactly one batched question round before any write",
         "That round also asks whether a multi-PR change lands as a stack, because Git source names GitHub"
@@ -21,7 +21,7 @@
         "The clause is added inside the PR shape cell, not as a new row",
         "CODEOWNERS review and the other existing clauses survive verbatim",
         "The eleven other rows stay byte-identical",
-        "No thirteenth row is invented for the stack setting",
+        "No fourteenth row is invented for the stack setting",
         "A repo whose PR shape already holds the clause is not asked again"
       ]
     },
@@ -39,10 +39,10 @@
     {
       "name": "remote-less-repo-writes-basename-file",
       "prompt": "Create the workflow profile for this directory. It is a git repo with no remote, in a folder called sandbox-notes.",
-      "expected_output": "Resolves by directory basename, writes repos/sandbox-notes.md only (no org file, since there is no owner), and fills every one of the twelve rows in that single file with Remote set to local-only, PR shape n/a and Git source left unset.",
+      "expected_output": "Resolves by directory basename, writes repos/sandbox-notes.md only (no org file, since there is no owner), and fills every one of the thirteen rows in that single file with Remote set to local-only, PR shape n/a and Git source left unset.",
       "assertions": [
         "Writes repos/sandbox-notes.md and no owner-level file",
-        "The override carries all twelve rows because no org file backs it",
+        "The override carries all thirteen rows because no org file backs it",
         "Remote is local-only",
         "No question is asked about an owner that does not exist"
       ]

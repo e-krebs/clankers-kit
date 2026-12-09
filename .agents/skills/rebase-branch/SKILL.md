@@ -62,7 +62,7 @@ below.
   `origin`, fetch the remote it does have. On failure, report and stop, since nothing below can
   run on stale refs.
 - **Pick the path.** Read the local stack metadata for this branch with
-  `bash ~/.agents/skills/workflow-profile/scripts/gh-stack-lookup.sh --branch "$(git branch --show-current)"`.
+  `bash ~/.agents/workflow-profiles/bin/gh-stack-lookup.sh --branch "$(git branch --show-current)"`.
   It reads `gh stack`'s file from the git common dir (**`--git-common-dir`, not `--git-path`**).
   The metadata is per-repository, so the worktree's private dir finds nothing and would send a
   stacked repo down the plain path, silently causing the exact orphaning this check prevents.

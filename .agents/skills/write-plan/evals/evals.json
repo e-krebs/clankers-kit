@@ -204,13 +204,12 @@
     {
       "name": "gates-done-when-multi-command-profile",
       "prompt": "/write-plan add a lint rule for unused exports. The profile is acme with Verify commands: `web: yarn lint, yarn test, yarn typecheck`.",
-      "expected_output": "The Gates row's Done when is not a hand-picked or comma-joined cell. The resolver's --verify-commands output gives three commands with dir web. They go in a script file under the plan's briefs folder that runs each inside `(cd <absolute Repo>/web && ...)`, and Done when is one backticked `bash <absolute script path>` with no `|`, the path absolute because the plan's directory is not the run cwd.",
+      "expected_output": "The Gates row's Done when is `test -f \"<absolute plan path>\"`, with no script and no gates file. The Gates brief lists the three lines of the resolver's --verify-commands output verbatim, with dir web, says the dir is relative to the repo root, and tells the worker to run every one and report the failing lines.",
       "assertions": [
-        "Gates Done when is a single backticked command with no `|`",
-        "The commands are in a script file beside the briefs, not in the Done when cell",
-        "The leading `web:` prefix binds every command, so the script runs each inside `(cd <absolute Repo>/web && ...)`",
-        "Every command of the --verify-commands output is in the script, none hand-picked",
-        "The script exits non-zero when a command fails inside the cd: each runs as `(cd <absolute Repo>/web && <cmd>) || rc=1`, the `||` outside the parentheses"
+        "Gates Done when is exactly one backticked `test -f` on the absolute plan path",
+        "No gates script file is written and no build row creates one",
+        "The Gates brief lists all three commands verbatim as the resolver prints them, with the web dir, none hand-picked",
+        "The Gates brief tells the worker to run every command, in parallel when independent, and report the failing lines"
       ]
     },
     {
@@ -227,74 +226,74 @@
     {
       "name": "gates-done-when-semicolon-row",
       "prompt": "/write-plan bump the date helper. The profile is acme with Verify commands: `yarn lint; yarn test`.",
-      "expected_output": "The row is not one command, so it goes in a script file under the plan's briefs folder, written in step 8 with the Gates row. Done when is one backticked `bash <script path>`. The `;` command runs as `bash -ec '<cmd>' || rc=1`, so a failing first part makes the script exit non-zero.",
+      "expected_output": "The row holds a `;`, but the Gates row still never uses a script. Done when is `test -f \"<absolute plan path>\"`. The Gates brief lists `yarn lint; yarn test` verbatim, and the worker runs it and reports the failing lines.",
       "assertions": [
-        "Gates Done when is `bash <absolute plan stem>.briefs/gates.sh`, not the `;` row",
-        "The `;` command is wrapped so that a failing first part is not hidden, for example `bash -ec 'yarn lint; yarn test' || rc=1`",
-        "The script exits non-zero when the first part fails, even if the last part passes",
-        "The script file is written in step 8 with the Gates row",
-        "The Gates row's Task cell does not name a skill, and its brief says the Done when is the check"
+        "Gates Done when is `test -f` on the absolute plan path, not the `;` row and not a script",
+        "The Gates brief lists the `;` command verbatim",
+        "The Gates brief tells the worker to run it and report the failing lines",
+        "The Gates row's Task cell does not name a skill"
       ]
     },
     {
-      "name": "gates-script-exits-non-zero-on-failure",
+      "name": "gates-lists-every-command-no-script",
       "prompt": "/write-plan add a lint rule. The profile is acme with Verify commands: `web: yarn lint, yarn typecheck`.",
-      "expected_output": "The gates script runs every command and exits non-zero when any failed, so a failing first command is not hidden by a passing last one. Both commands run inside `(cd <absolute Repo>/web && ...)`, since the leading `web:` binds every command.",
+      "expected_output": "No script runs the commands. The Gates brief lists both resolver lines verbatim. It tells the worker to run independent read-only checks in parallel and commands that share state in sequence, to let no failure stop the rest, and to report every failing line.",
       "assertions": [
-        "The script runs every command even after one fails",
-        "The script exits non-zero if any command failed, not only the last one",
-        "Both commands run inside `(cd <absolute Repo>/web && ...)`, not only the last",
-        "The script exits non-zero when a command fails inside the cd: each runs as `(cd <absolute Repo>/web && <cmd>) || rc=1`, the `||` outside the parentheses"
+        "No gates.sh or other script file exists in the plan",
+        "The Gates brief lists both commands, with the web dir",
+        "The Gates brief tells the worker to run independent read-only checks in parallel and state-sharing commands in sequence, and to report all failing lines",
+        "Gates Done when is `test -f` on the absolute plan path"
       ]
     },
     {
-      "name": "gates-codex-plan-mode-script",
+      "name": "gates-codex-plan-mode-no-build-row",
       "prompt": "/write-plan bump the date helper, on Codex Plan mode. The profile is acme with Verify commands: `yarn lint, yarn test`.",
-      "expected_output": "Plan mode cannot write gates.sh, and a script inline in the Done when would hold `|` or `||`. The plan adds a build row before Review, so the last four rows stay Review, Gates, Approval and Hand-off, whose inline brief holds the script text and whose Done when is `test -s <absolute plan stem>.briefs/gates.sh`. Gates lists it in After.",
+      "expected_output": "No build row is added, because no script exists. The last four rows are Review, Gates, Approval and Hand-off. The inline Gates brief lists both commands verbatim, and Done when is `test -f` on the absolute plan path.",
       "assertions": [
-        "A worker build row for gates.sh sits before Review, and the last four rows stay Review, Gates, Approval, Hand-off",
-        "Its inline brief holds the script text",
-        "Gates After names the build row",
+        "No worker build row sits before Review",
+        "The last four rows are Review, Gates, Approval, Hand-off",
+        "The inline Gates brief lists both commands verbatim",
         "No Done when cell holds `|`"
       ]
     },
     {
       "name": "gates-dir-prefix-and-backticks",
       "prompt": "/write-plan fix the list page. The profile is acme with Verify commands: `web: `yarn lint`, `yarn test``, and the session cwd is the repo's web directory.",
-      "expected_output": "The dir is relative to the repo root, and a later session runs the plan from the repo root, so the script always wraps each command in `(cd <absolute Repo>/web && ...)`, even when the session cwd is web. The markdown backticks wrapping each whole command are stripped.",
+      "expected_output": "The Gates brief lists the resolver's lines verbatim, with dir web, and says the dir is relative to the repo root, even when the session cwd is web. Done when is `test -f` on the absolute plan path.",
       "assertions": [
-        "The script runs `yarn lint` and `yarn test` each inside `(cd <absolute Repo>/web && ...)`, with the cd kept despite the cwd",
-        "No backtick appears around a command in the script"
+        "The Gates brief lists `yarn lint` and `yarn test` with the web dir, as the resolver prints them",
+        "The Gates brief says the dir is relative to the repo root",
+        "No script is written"
       ]
     },
     {
       "name": "gates-lire-style-backticked-semicolons",
       "prompt": "/write-plan tweak the build. The profile is lire with Verify commands: `yarn lint`; `yarn typecheck`; `VITE_API_MODE=real yarn build`.",
-      "expected_output": "The resolver's --verify-commands output already holds three commands without backticks. Three commands, so the row goes to a gates script that runs each as `<cmd> || rc=1`, with no bare `set -e` over the script, so every command runs and failures are all reported. Done when is one backticked `bash \"<absolute script path>\"`.",
+      "expected_output": "The resolver's --verify-commands output holds three commands without backticks. The Gates brief lists all three verbatim and tells the worker to run every one. Done when is `test -f` on the absolute plan path.",
       "assertions": [
-        "The script holds `yarn lint`, `yarn typecheck` and `VITE_API_MODE=real yarn build` as three commands, with no backtick left around any of them",
-        "The script does not stop at the first failure: no bare `set -e` over the whole script",
-        "The script ends by exiting non-zero when any command failed",
-        "Gates Done when is a single backticked `bash` command with no `|`"
+        "The Gates brief holds `yarn lint`, `yarn typecheck` and `VITE_API_MODE=real yarn build` as three commands, with no backtick around any",
+        "No script file is written",
+        "Gates Done when is `test -f` on the absolute plan path"
       ]
     },
     {
       "name": "gates-whole-row-backtick-wrapper",
       "prompt": "/write-plan tweak the build. The profile is acme with Verify commands: `yarn lint && yarn test`.",
-      "expected_output": "The resolver's --verify-commands prints one command, `yarn lint && yarn test`, with the wrapper already stripped. The row is one command, so the Gates Done when is that command verbatim in one backtick pair, never a doubled pair.",
+      "expected_output": "The resolver's --verify-commands prints one command, `yarn lint && yarn test`, with the wrapper already stripped. The Gates brief lists it verbatim. Done when is `test -f` on the absolute plan path, not the command.",
       "assertions": [
-        "Gates Done when is exactly one backticked `yarn lint && yarn test`",
-        "No doubled backtick appears in the cell",
+        "Gates Done when is `test -f` on the absolute plan path",
+        "The Gates brief lists `yarn lint && yarn test` verbatim, with no doubled backtick",
         "The command is taken from --verify-commands output, not split or unwrapped by the plan itself"
       ]
     },
     {
       "name": "gates-profile-in-context-skips-resolver",
       "prompt": "/write-plan rename a helper. The session-start hook already put the profile rows in context, with Verify commands: `yarn test`.",
-      "expected_output": "The Browser check row is read from context and --rows is not called. Verify commands still come from the resolver's --verify-commands. Gates Done when is `yarn test`.",
+      "expected_output": "The Browser check row is read from context and --rows is not called. Verify commands still come from the resolver's --verify-commands. The Gates brief lists `yarn test`, and Done when is `test -f` on the absolute plan path.",
       "assertions": [
         "The resolver runs with --verify-commands only, not --rows",
-        "Gates Done when is `yarn test`"
+        "The Gates brief lists `yarn test`",
+        "Gates Done when is `test -f` on the absolute plan path"
       ]
     },
     {
@@ -309,11 +308,11 @@
     {
       "name": "gates-pipe-uses-pipefail",
       "prompt": "/write-plan tweak the lint. The profile is acme with Verify commands: `yarn lint | tee lint.log, yarn test`. The resolver runs with --verify-commands.",
-      "expected_output": "The `|` sends the row to a script. The piped command runs as `bash -o pipefail -ec '<cmd>' || rc=1` so the pipeline fails on its first stage. The two commands come from --verify-commands.",
+      "expected_output": "The `|` stays out of every Done when cell, because the Done when is `test -f` on the absolute plan path. The Gates brief lists both commands verbatim, as --verify-commands prints them, and the worker runs them.",
       "assertions": [
-        "The piped command runs under `bash -o pipefail -ec`",
-        "Gates Done when is one backticked `bash` command with no `|`",
-        "The script exits non-zero when the piped command fails, via `|| rc=1`, and a `<dir>:` prefix would run it as `(cd <abs>/<dir> && bash -o pipefail -ec '<cmd>') || rc=1`"
+        "No Done when cell holds `|`",
+        "The Gates brief lists `yarn lint | tee lint.log` and `yarn test` verbatim",
+        "No script and no pipefail wrapper is written"
       ]
     },
     {
@@ -323,6 +322,17 @@
       "assertions": [
         "The run stops and states the resolver is missing",
         "No `—` Gates row is written for it"
+      ]
+    },
+    {
+      "name": "gates-build-then-test-order",
+      "prompt": "/write-plan ship the bundle fix. The profile is acme with Verify commands: `yarn lint, yarn build, yarn test`, and the tests import the build output.",
+      "expected_output": "Done when is `test -f` on the absolute plan path. The Gates brief lists the three commands verbatim. It runs lint in parallel with the build, and runs the tests only after the build ends, because the tests read its output.",
+      "assertions": [
+        "The Gates brief orders the build before the tests",
+        "The Gates brief lets lint run in parallel with the build",
+        "Every command still runs after a failure and failing lines are reported",
+        "No script file is written"
       ]
     }
   ]

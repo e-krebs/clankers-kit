@@ -16,10 +16,20 @@ the org template, `repos/<repo>.md` overrides the rows that differ. This skill i
 is there, proposes the rest, asks about the deltas in one round, and writes the tables. The
 resolver every consumer shares is [scripts/resolve-profile.sh](scripts/resolve-profile.sh):
 hooks source it, and a skill with no rows in context runs it with `--rows`; `--verify-commands`
-prints the Verify commands row as one command per line. When the user asks
+prints the Verify commands row as one command per line. The session-start hook copies the
+scripts to `~/.agents/workflow-profiles/bin/`, where hooks and the other workflow skills call
+them. When the user asks
 how the workflow skills fit together, or which stage to enter, load
 [references/workflow-map.md](references/workflow-map.md): the map of the composable set, its
 stages, and the hooks that glue them, with the diagram in `workflow-map.html` beside it.
+
+## Refresh
+
+When the request is `refresh`, or the user changed a profile mid-session and wants it picked up,
+run `bash ~/.agents/workflow-profiles/bin/resolve-profile.sh --context` and stop. The
+output replaces the session-start context for the rest of the session. On exit 1, say no profile
+resolves and name the files it looked for. Done when the new block is in context and the reply
+says which rows changed, if any.
 
 ## Steps
 
@@ -28,7 +38,7 @@ stages, and the hooks that glue them, with the diagram in `workflow-map.html` be
    `git rev-parse --show-toplevel` as the repo and note there is no owner. Resolve the real profiles directory with
    `readlink ~/.agents/workflow-profiles`. Read `<owner>.md` and `repos/<repo>.md` where they
    exist. Done when the owner, the repo, the real directory and every existing row are in hand.
-2. Propose a value for each of the twelve fields in the table below. An existing file supplies
+2. Propose a value for each of the thirteen fields in the table below. An existing file supplies
    its own rows; otherwise take the Default column, derive Default branch from
    `git symbolic-ref refs/remotes/origin/HEAD`, and list under Reviewers the review agents
    found on this machine's PATH (`command -v claude`, `command -v codex`, and any other agent
@@ -50,7 +60,7 @@ stages, and the hooks that glue them, with the diagram in `workflow-map.html` be
    rows updated in place with every other row left byte-identical, spacing included. The repo
    override keeps only rows that deviate from the org row, plus the repo facts; delete it when
    nothing deviates and no repo fact is set. A repo with no remote has no org file, so
-   `repos/<basename>.md` carries all twelve rows. When Ticket system lands on Jira, load
+   `repos/<basename>.md` carries all thirteen rows. When Ticket system lands on Jira, load
    [references/tracker-rules-jira.md](references/tracker-rules-jira.md) and append its
    `## Tracker rules` section to the org file with `<PROJECT>` replaced by the project key,
    unless the section is already there; another tracker leaves an existing section alone. Done
@@ -62,7 +72,7 @@ stages, and the hooks that glue them, with the diagram in `workflow-map.html` be
 
 ## Fields
 
-Twelve rows, in this order. `—` means unset, while `none` and `n/a` are values a resolver
+Thirteen rows, in this order. `—` means unset, while `none` and `n/a` are values a resolver
 honours. The rows marked repo fact are per-repo: the org template leaves them `—` and a repo
 override fills them. A cell may open with one working-directory prefix, `<dir>: <commands>`,
 which applies to every command in that cell.
@@ -80,6 +90,7 @@ which applies to every command in that cell.
 | Install command | repo fact: dependency install | `—` | `_client: yarn install` |
 | Verify commands | repo fact: gates, `, `-separated | `—` | `_client: yarn test, yarn lint --quiet` |
 | Browser check | repo fact: `<dev server> → <base URL>` | `—` | `_client: yarn dev:beta → http://localhost:3000` |
+| Review skill | repo-shipped review skill the Review row must run, optional | `—` | `<plugin>:<skill>` |
 | Reviewers | review agents installed here | the agents on PATH | `claude, codex` |
 
 ## Gotchas
@@ -96,3 +107,5 @@ which applies to every command in that cell.
   the `~/.agents/workflow-profiles` symlink.
 - The `.asked/` markers belong to the session-start hook, which writes them to nudge once.
   Read them if useful, leave them as they are.
+- The same hook overwrites `~/.agents/workflow-profiles/bin/` whenever a script there differs from
+  [scripts/](scripts/). Fix a script here, never in `bin/`.

@@ -41,7 +41,7 @@ backticked shell command with no `|` character (the row parser splits cells on i
 | ➖ | S0 | Refresh the base | <worker tier> | — | `<base check command>` | — |
 | ➖ | S1 | <task> | <tier> | S0 | `<command>` | `<path>` |
 | ➖ | S2 | Review: `/<review skill>`, <tier> tier × <count> | <tier of the running session> | S1 | `test -f "<absolute plan path>"` | working tree |
-| ➖ | S3 | Gates: the Done when check, then the browser pass when the profile has one | <worker tier> | S2 | one of: `<one command>` / `bash "<absolute plan stem>.briefs/gates.sh"` / `test -f "<absolute plan path>"` | — |
+| ➖ | S3 | Gates: every Verify command, then the browser pass when the profile has one | <worker tier> | S2 | `test -f "<absolute plan path>"` | — |
 | ➖ | S4 | Approval: the user reviews the working tree | <tier of the running session> | S3 | the user's go-ahead | — |
 | ➖ | S5 | Hand-off: `/<pr skill>` with <KEY> | <tier of the running session> | S4 | the PR skill ran | — |
 
@@ -110,45 +110,35 @@ The agent's decisions, the Steps table and the Run fence stay in view.
 | Row | Tier | What it does |
 | --- | --- | --- |
 | Review | `<tier of the running session>` | runs the review skill, and its Task names that skill and `<tier> tier × <n>` |
-| Gates | a worker tier | runs its Done when, then the profile's Browser check steps when that row is not `—`. Its report's `check:` line holds only the failing lines. Its Done when follows the block below |
+| Gates | a worker tier | runs every Verify command its brief lists, then the profile's Browser check steps when that row is not `—`. Its report's `check:` line holds only the failing lines. Its Done when follows the block below |
 | Approval | `<tier of the running session>` | stops and asks the user through the question tool whether to hand off or to take feedback |
 | Hand-off | `<tier of the running session>` | invokes the PR skill with the ticket key when there is one |
 
-- Gates Done when, by the Verify commands row (`<plan stem>` is the plan file's name without `.md`).
-  Paths in the Done when are absolute, because the plan's directory is not the run cwd. A plan
-  path with a space is quoted in the cell (`bash "<path>"`, `test -f "<path>"`), which the one
-  backticked span still holds. Only an empty `--verify-commands` output from a working resolver counts as
-  `—`. A missing resolver (exit 127) stops the plan with the reason. Exit 1 asks for the facts instead.
+- Gates Done when is `test -f "<absolute plan path>"` in every case. The path is absolute, because
+  the plan's directory is not the run cwd, and is quoted when it holds a space. The row never uses
+  a script, so no gates file and no build row exist. The check lives in the brief.
   - The commands come from the resolver's `--verify-commands` output, one `<dir><TAB><command>`
     line each, with an empty dir when the row has none. Never split the row yourself.
-  - One command: that command, verbatim, with no backtick pair doubled in the cell. It has no
-    `;`, `|`, `$(...)`, backtick or single quote, and no dir. A plain `&&` chain counts.
-  - Any other output: a script `<plan stem>.briefs/gates.sh`, with Done when
-    `bash "<absolute path of that script>"`. It starts `rc=0`, runs each command as
-    `<cmd> || rc=1` and ends `exit $rc`. Every command runs and any failure exits non-zero.
-  - No bare `set -e` covers the script. It would stop at the first failure, and the profile may
-    ask to run every step and report all failures.
-  - A command with `;` or `|` runs as `bash -o pipefail -ec '<cmd>' || rc=1`. A `set -e` in a
-    `( )` subshell is ignored under `||`, which would hide a failing first part. A pipeline needs
-    `pipefail` to fail on its first stage.
-  - A command with a single quote or a literal backtick goes into the script through a quoted
-    here-doc (`<<'X'`), which keeps both literal. The cell then holds the script path as its one backticked command.
-  - A dir is relative to the repo root and binds every command, always, because a
-    later session runs the plan from the repo root. A plain command runs as
-    `(cd <absolute Repo>/<dir> && <cmd>) || rc=1`. A `;` or `|` command runs as
-    `(cd <absolute Repo>/<dir> && bash -o pipefail -ec '<cmd>') || rc=1`. The `||` sits outside
-    the parentheses, so a failure of the cd or the command sets `rc=1` and the script exits
-    non-zero.
-  - The script is written in step 8 with the Gates row. On Codex Plan mode, which forbids
-    writes, add a build row just before Review, so the last four rows stay Review, Gates,
-    Approval and Hand-off. It is a worker row whose inline brief holds the script text and whose
-    Done when is `test -s "<absolute plan stem>.briefs/gates.sh"`. Gates lists it in After.
-  - `—`: `test -f "<absolute plan path>"`, which passes in every mode, inline briefs included.
-    The check's own report is written by the session after the worker returns, so a `test -s`
-    on it would fail. The brief tells the worker to report that the profile lists no checks.
+  - A missing resolver (exit 127) stops the plan with the reason. Exit 1 asks for the facts instead.
+    Only an empty output from a working resolver counts as `—`.
+  - The Gates brief lists each command line verbatim, as printed, with its dir. It tells the worker
+    that a dir is relative to the repo root. It tells the worker to run every command and report
+    the failing lines, and to pick the order from what the commands do:
+    - Read-only checks (lint, typecheck, test) run in parallel, each in the background with its
+      output saved to its own file. The worker waits for all of them.
+    - A command that writes files other commands read or write (build, codegen, install, a
+      formatter in write mode) never runs beside those commands. It runs before the checks that
+      read its output, or after the parallel batch when nothing reads it. A check that touches
+      none of its files (lint beside a build) still runs beside it.
+    - Two commands that use the same port, database, cache or output folder do not run together.
+    - When unsure that two commands are independent, run them one after the other.
+    - A failure never stops the rest. Every command runs and every failing line is reported.
   - The Gates brief tells the worker to save each check's output to a file and read only the
-    failing lines. The script can outlast a 10-minute foreground call, so the worker may run it
-    in the background and read its output file.
+    failing lines. A command can outlast a 10-minute foreground call, so the worker reads each
+    output file once its command ends.
+  - `—`: the brief tells the worker to report that the profile lists no checks. No command is invented.
+  - The check's own report is written by the session after the worker returns, so a `test -s`
+    on it would fail.
 - The Hand-off row's brief file carries the recommended commit split and any file to leave out, as a
   hint. The PR skill owns every commit and push, and keeps its own approval of the split, the
   branch and the PR body.

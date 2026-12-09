@@ -23,7 +23,7 @@ The steps below are the lone-PR path.
 ## Steps
 
 1. Read the workflow profile: the rows the session-start hook injected into context, else the
-   table `bash ~/.agents/skills/workflow-profile/scripts/resolve-profile.sh --rows` prints. Four rows
+   table `bash ~/.agents/workflow-profiles/bin/resolve-profile.sh --rows` prints. Four rows
    matter: Commit policy, PR shape, Ticket system, Default branch. Commit policy
    `direct commits to main`, or PR shape `n/a`, means this repo has no PR flow: say so and stop.
    Default branch is the trunk step 2 compares a base against.
@@ -36,7 +36,7 @@ The steps below are the lone-PR path.
    another open PR to land.
 
    Then **read the local stack metadata first**:
-   `bash ~/.agents/skills/workflow-profile/scripts/gh-stack-lookup.sh --pr <number>`.
+   `bash ~/.agents/workflow-profiles/bin/gh-stack-lookup.sh --pr <number>`.
    It reads `gh stack`'s own file from the git common dir, keyed by PR number, so it answers
    from any branch and from a linked worktree. Its exit code is the membership state, and these
    three words mean the same thing everywhere in this skill:
@@ -81,7 +81,9 @@ The steps below are the lone-PR path.
    clear, make one declinable offer through the harness's question tool, else as numbered questions in
    prose: the merge method PR shape prescribes plus the branch deletion as the first question,
    and, when Ticket system is not `none` and no other open PR carries the ticket, the ticket's
-   move to the Done state as a second, independently declinable one. One search settles that, the
+   move to the Done state as a second, independently declinable one. Read the ticket's current
+   status per the profile's `## Tracker rules` first. A ticket already Done gets no move question.
+   One search settles the open-PR check, the
    ID as the profile's `## Tracker rules` resolve it and `<owner/repo>` from the PR's own `url`,
    dropping the PRs this merge will land, which here is this PR alone:
    `gh pr list --repo <owner/repo> --search "<TICKET-ID> in:title,body" --state open --json number,url`

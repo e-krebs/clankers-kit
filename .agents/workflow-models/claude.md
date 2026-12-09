@@ -13,5 +13,5 @@ are agents too, so a new session starts as one with `claude --agent <tier>`. A m
 | focused  | haiku  | medium |
 | coupled  | haiku  | medium |
 | judgment | sonnet | low    |
-| executor | sonnet | low    |
+| executor | sonnet | medium |
 | planner  | sonnet | medium |

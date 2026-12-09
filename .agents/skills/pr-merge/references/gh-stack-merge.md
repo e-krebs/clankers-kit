@@ -107,8 +107,8 @@ If clear, make one declinable offer:
   and its no-ID and search-failure exits applying per member. **The drop set is the route M3 will
   take**: the whole merge set under `gh stack merge`, the named PR alone where the route stays
   `gh pr merge`, which lands nothing else. Omit from the question every member whose ticket still
-  carries an open PR, and name those PRs. M3's refusal re-runs M2, so the search re-runs there
-  with the wider drop set.
+  carries an open PR or is already Done, per SKILL.md step 3, and name the open PRs. M3's refusal
+  re-runs M2, so the search re-runs there with the wider drop set.
 
 Done when each question is accepted or declined, or the blocker line is out.
 
@@ -163,8 +163,8 @@ already retargeted their PRs, so nothing left in the graph records what they use
 - **Tracked now.** If membership was present in M1, or M3 adopted the stack, take the
   `gh stack sync` route below.
 - **Not tracked.** If membership is absent or unknown, no adoption ran, and the restack set is
-  non-empty, offer the rebase. On a yes, run the rebase skill, the installed skill that rebases a
-  branch or restacks a stack, which asks GitHub for the stack and cascades it. Tell the user to start from the trunk, since the merged branch is gone locally and `HEAD`
+  non-empty, offer the rebase. On a yes, run the installed capability that rebases a branch or
+  restacks a stack, which asks GitHub for the stack and cascades it. Tell the user to start from the trunk, since the merged branch is gone locally and `HEAD`
   has moved, and that adoption there takes a **still-open dependant's** PR URL, never the merged
   parent's, because the picker omits fully merged stacks. On a no, or where that skill is not
   installed, take the report-only exit.
@@ -220,7 +220,7 @@ Then, in order:
   the branch there.
 - **A pause.** If there are unmerged paths, or the `gh-stack-rebase-state` file now exists, take
   the report-only exit. This skill resolves no conflicts. Name the state file and hand the recovery
-  over: the rebase skill's pre-flight detects that state and offers the cascade's own
+  over: the installed capability's pre-flight detects that state and offers the cascade's own
   `--continue` and `--abort`.
 - **A divergence abort.** If `sync` reports it aborted without pushing, it still fast-forwarded
   the trunk and may have pulled down branches earlier in its sequence. There is no `--abort` and
