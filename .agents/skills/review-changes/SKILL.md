@@ -35,7 +35,7 @@ skill only reviews. The requester owns the fixes.
    default model, and say so. Done when the tier, its model per provider, and the count are
    fixed.
 3. Choose the reviewers from the profile's Reviewers row, read from context, else from
-   `bash ~/.agents/skills/workflow-profile/scripts/resolve-profile.sh --field Reviewers`. It
+   `bash ~/.agents/workflow-profiles/bin/resolve-profile.sh --field Reviewers`. It
    lists the review agents installed on this machine, in order:
    - claude: a subagent of the tier's agent, which carries its model and effort
      (`subagent_type` set to that tier).
@@ -48,7 +48,9 @@ skill only reviews. The requester owns the fixes.
    Codex session), and the rest follow in row order. With no other provider installed, count 1
    takes the row's first entry. A count above the number installed runs every installed
    reviewer, and the report names the shortfall. When a plan names a repo's own review skill,
-   that skill runs instead of this step's reviewer list. Done when the reviewer list holds as
+   or the profile's Review skill row is not `—` and no plan does, that skill runs instead of this
+   step's reviewer list. Read that row from context, else from
+   `bash ~/.agents/workflow-profiles/bin/resolve-profile.sh --field "Review skill"`. Done when the reviewer list holds as
    many entries as the count, or every installed reviewer.
 4. Launch them in one message so they run concurrently. Every reviewer runs read-only in this
    tree and receives the target line from step 1 plus the absolute path of

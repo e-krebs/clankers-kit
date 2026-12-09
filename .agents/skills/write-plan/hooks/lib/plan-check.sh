@@ -434,7 +434,7 @@ if [ -z "$fail" ]; then
   exit 0
 fi
 
-resolver="${AGENTS_WORKFLOW_RESOLVER:-$HOME/.agents/skills/workflow-profile/scripts/resolve-profile.sh}"
+resolver="${AGENTS_WORKFLOW_RESOLVER:-$HOME/.agents/workflow-profiles/bin/resolve-profile.sh}"
 resolved=1
 # shellcheck source=/dev/null
 if [ -f "$resolver" ] && source "$resolver" 2>/dev/null; then

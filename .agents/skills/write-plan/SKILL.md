@@ -21,9 +21,10 @@ context runs it. The planning session ends on approval.
 
 1. Ground in the workflow profile. The session-start hook injects the resolved rows as context.
    When they are in context, read the Browser check row and the other facts from there. Only when
-   the rows are absent, run `bash ~/.agents/skills/workflow-profile/scripts/resolve-profile.sh --rows`.
-   Always read the Verify commands from
-   `bash ~/.agents/skills/workflow-profile/scripts/resolve-profile.sh --verify-commands`: the script owns
+   the rows are absent, run `bash ~/.agents/workflow-profiles/bin/resolve-profile.sh --rows`.
+   Read the Verify commands from the "Verify commands" lines in that context block. Only when
+   they are absent, run
+   `bash ~/.agents/workflow-profiles/bin/resolve-profile.sh --verify-commands`: the script owns
    the row grammar and prints `<dir><TAB><command>` lines, nothing for `—`. A resolver that is missing
    (exit 127) stops the plan with the reason, before the interview. On exit 1 (no profile
    resolves), ask for the facts below (Verify commands and the rest) instead of stopping. Read the input too, whether a brief path, a ticket
@@ -83,17 +84,16 @@ context runs it. The planning session ends on approval.
    running session stops and reports the missing file. Done when Run names the tier and a reason, the fence holds the plan's absolute
    path, the run-rules line is there, and no placeholder is left.
 8. Write the closing rows: Review, Gates, Approval and Hand-off. List the review skills this
-   session can reach, personal and repo-shipped. The Review row names the review skill and
-   `<tier> tier × <count>`. Pick the tier from tiers.md by the shape of the review work and write
-   it by name. The Size rule gives the count. The Gates row's Done when is the profile's Verify
-   commands, as printed by the resolver in step 1, never a shorter hand-picked list. The Gates brief tells the
-   worker to read the profile's Browser check row (from context or via the resolver) and run its
+   session can reach, personal and repo-shipped. The Review row names the review skill, which is
+   the profile's Review skill when that row is not `—`, and `<tier> tier × <count>`. Pick the tier from tiers.md by the shape of the review work and write
+   it by name. The Size rule gives the count. The Gates row's Done when is always
+   `test -f "<absolute plan path>"`, and the row never uses a script. The Gates brief lists each
+   Verify command verbatim, as the resolver in step 1 prints it, never a shorter hand-picked list.
+   It tells the worker to run every one and report the failing lines, in parallel for independent read-only checks and in sequence for commands that share state. It also tells the worker to
+   read the profile's Browser check row (from context or via the resolver) and run its
    steps when the row is not `—`. Its form and brief follow
-   the Gates block in [references/plan-template.md](references/plan-template.md). Write
-   `gates.sh` here, with the row, because `bash "<path>"` fails when it is missing. On Codex Plan
-   mode the template adds a build row for it before Review.
-   Done when the four rows close Steps in that order, any gates script exists or a build row
-   creates it, and no row commits or pushes.
+   the Gates block in [references/plan-template.md](references/plan-template.md).
+   Done when the four rows close Steps in that order, the Gates brief lists every Verify command, and no row commits or pushes.
 9. Build the attachments by the rules in
    [references/html-rendering.md](references/html-rendering.md), loaded when the plan needs an
    attachment or has an audience beyond the user and the agent. A worker builds each HTML attachment. Pick its tier from tiers.md for
