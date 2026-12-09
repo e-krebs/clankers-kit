@@ -29,7 +29,7 @@ esac
 cwd=$(printf '%s' "$input" | jq -r '.cwd // empty' 2>/dev/null)
 [ -n "$cwd" ] || cwd=$PWD
 
-resolver="${AGENTS_WORKFLOW_RESOLVER:-$HOME/.agents/skills/workflow-profile/scripts/resolve-profile.sh}"
+resolver="${AGENTS_WORKFLOW_RESOLVER:-$HOME/.agents/workflow-profiles/bin/resolve-profile.sh}"
 [ -f "$resolver" ] || exit 0
 # shellcheck source=../skills/workflow-profile/scripts/resolve-profile.sh
 source "$resolver" || exit 0

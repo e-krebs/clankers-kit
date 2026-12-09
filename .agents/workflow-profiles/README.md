@@ -10,8 +10,9 @@ lands as a stack. The PR-stage skills read that clause, and there is no separate
 replaces the whole cell, so a repo that keeps its own `PR shape` must repeat the clause to keep the
 habit.
 
-The resolver every consumer shares is `~/.agents/skills/workflow-profile/scripts/resolve-profile.sh`:
-hooks source it, and `bash … --rows` prints the merged table for anything else.
+The resolver every consumer shares is `~/.agents/workflow-profiles/bin/resolve-profile.sh`, a copy
+the session-start hook seeds from the skill's `scripts/` folder: hooks source it, and
+`bash … --rows` prints the merged table for anything else.
 
 The map of the whole skill set, with a diagram, lives in the setup skill at
 `~/.agents/skills/workflow-profile/references/workflow-map.md`.
@@ -24,8 +25,8 @@ The map of the whole skill set, with a diagram, lives in the setup skill at
 | plan-gate.sh | whether a profile resolves (deny vs advise) |
 | commit-subject-gate.sh | Commit convention |
 | create-ticket-nudge.sh | Ticket system |
-| write-plan, ticket-kickoff | Ticket system, Commit policy, CI watcher, Reviewers, repo facts |
+| write-plan, ticket-kickoff | Ticket system, Commit policy, CI watcher, Reviewers, Review skill, repo facts |
 | changes-to-pr, pr-followup, pr-merge | Ticket system, Commit policy, Commit convention, CI watcher, PR shape, Remote, Default branch |
 | rebase-branch | Default branch |
 | verify | Install command, Verify commands, Browser check |
-| review-changes | Reviewers |
+| review-changes | Reviewers, Review skill |

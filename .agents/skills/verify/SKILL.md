@@ -14,10 +14,11 @@ from the profile, never from a guess at the package scripts.
 
 1. Read the profile. The session-start hook injects the resolved rows into context under a
    "Workflow profile resolved" header. When they are absent, run
-   `bash ~/.agents/skills/workflow-profile/scripts/resolve-profile.sh --field "Browser check"`; empty output
-   means the row is `—`. Always read the checks from
-   `bash ~/.agents/skills/workflow-profile/scripts/resolve-profile.sh --verify-commands`. It prints one
-   `<dir><TAB><command>` line per command and nothing for `—`. A non-empty dir binds every
+   `bash ~/.agents/workflow-profiles/bin/resolve-profile.sh --field "Browser check"`; empty output
+   means the row is `—`. Read the checks from the "Verify commands" lines in the same context
+   block. Only when that block is absent, run
+   `bash ~/.agents/workflow-profiles/bin/resolve-profile.sh --verify-commands`. Both give one
+   `<dir><TAB><command>` line per command and `none` or nothing for `—`. A non-empty dir binds every
    command; with none, they run in the session cwd. When the script is missing, say the profile
    setup is missing and stop.
    Two conditions end the run here:

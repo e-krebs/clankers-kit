@@ -12,7 +12,7 @@ write the harness refuses in plan mode goes to planning, for the plan's kickoff 
 ## Profile
 
 Read the workflow profile rows from context, where the session-start hook injects them. When they
-are absent, run `bash ~/.agents/skills/workflow-profile/scripts/resolve-profile.sh --rows`. With no
+are absent, run `bash ~/.agents/workflow-profiles/bin/resolve-profile.sh --rows`. With no
 rows and no script, say the profile setup is missing and take the no-tracker branch.
 
 Done when the rows are in hand and the Ticket-system branch is chosen.
@@ -23,7 +23,7 @@ This step runs only when Ticket system names a tracker. When it reads `none`, sa
 the repo has no tracker and go straight to Step 2, with no ticket question and no tracker call.
 
 The tracker mechanics (id detection order, transitions, picker, best-effort contract) live only in
-the `## Tracker rules` section of the org profile file, the first path
+the `## Tracker rules` section of the org profile file, the first path of the "Files:" list in the context header, else the first path
 `resolve-profile.sh --files` prints. Read that section and follow it.
 
 - Identify the ticket through the rules' detection order. With nothing detected, offer the rules'

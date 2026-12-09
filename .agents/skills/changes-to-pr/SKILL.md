@@ -23,7 +23,7 @@ first.
 Read the workflow profile rows from context, where the session-start hook injects the resolved
 table.
 When they are absent from context, run
-`bash ~/.agents/skills/workflow-profile/scripts/resolve-profile.sh --rows` and read its table.
+`bash ~/.agents/workflow-profiles/bin/resolve-profile.sh --rows` and read its table.
 With no rows and no script (exit 127), say the profile setup is missing and stop here, before any
 change. These rows shape the run:
 
@@ -35,7 +35,7 @@ change. These rows shape the run:
   run.
 - Commit convention sets the subject shape, and where a ticket reference may appear.
 - Verify commands lists the checks P3b runs on the stack route. P3b reads them from
-  `resolve-profile.sh --verify-commands`. Empty output counts as `—`: skip P3b and say so at Gate 2.
+  the context "Verify commands" lines, else `resolve-profile.sh --verify-commands`. Empty output or `none` counts as `—`: skip P3b and say so at Gate 2.
 - PR shape sets how the PR opens: draft-first, squash, CODEOWNERS review. A value carrying the clause
   `gh stack for a multi-PR change`, or the `gh-stack` spelling, is the stack signal. Step 2 routes
   a multi-PR change as one stack. The clause has no effect on a non-GitHub source, under

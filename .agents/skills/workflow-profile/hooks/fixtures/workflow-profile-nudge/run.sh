@@ -15,6 +15,9 @@ root=$(mktemp -d "${TMPDIR:-/tmp}/wpn.XXXXXX")
 log_dir=$(mktemp -d "${TMPDIR:-/tmp}/hooklog.XXXXXX")
 export AGENTS_HOOK_LOG="$log_dir/hook-events.log"
 trap 'rm -rf "$root" "$log_dir" 2>/dev/null' EXIT
+# every case copies scripts into the temp root, never the real ~/.agents/workflow-profiles/bin
+export AGENTS_WORKFLOW_BIN="$root/bin-default"
+scripts_dir="$fixtures_dir/../../../scripts"
 
 pass() { printf 'PASS %s\n' "$1"; }
 fail_case() { printf 'FAIL %s: %s\n' "$1" "$2"; overall=1; }
@@ -107,6 +110,38 @@ err=""
 contains "$ctx" "org: acme" || err="${err:+$err; }missing 'org: acme'"
 contains "$ctx" "repo override: none" || err="${err:+$err; }missing 'repo override: none'"
 contains "$ctx" "| Ticket system | Linear (ACME) |" || err="${err:+$err; }missing org rows"
+if [ -z "$err" ]; then pass "$case_name"; else fail_case "$case_name" "$err"; fi
+
+# --- inject-verify-commands: the parsed commands ride along, one tab-separated line each ---
+case_name="inject-verify-commands"
+repo=$(make_repo "repo" "git@github.com:acme/other.git")
+prof=$(copy_profiles "$fixtures_dir/profiles-acme-verify")
+run_hook "$repo" "$fixtures_dir/inject-org-only.json" "$prof"
+ctx=$(ctx_of "$HOOK_OUT")
+err=""
+contains "$ctx" "Verify commands (<dir><TAB><command>" || err="missing Verify commands block"
+printf '%s\n' "$ctx" | grep -qx $'\tyarn lint' || err="${err:+$err; }missing yarn lint line"
+printf '%s\n' "$ctx" | grep -qx $'\tyarn test' || err="${err:+$err; }missing yarn test line"
+if [ -z "$err" ]; then pass "$case_name"; else fail_case "$case_name" "$err"; fi
+
+# --- inject-verify-none: an unset row injects the literal none ---
+case_name="inject-verify-none"
+prof=$(copy_profiles "$fixtures_dir/profiles-acme-only")
+run_hook "$repo" "$fixtures_dir/inject-org-only.json" "$prof"
+ctx=$(ctx_of "$HOOK_OUT")
+err=""
+printf '%s\n' "$ctx" | grep -A1 '^Verify commands (' | tail -1 | grep -qx none || err="Verify commands block is not none"
+if [ -z "$err" ]; then pass "$case_name"; else fail_case "$case_name" "$err"; fi
+
+# --- cli-context: --context prints exactly what the hook injects (the mid-session refresh) ---
+case_name="cli-context"
+prof=$(copy_profiles "$fixtures_dir/profiles-acme-verify")
+run_hook "$repo" "$fixtures_dir/inject-org-only.json" "$prof"
+hook_ctx=$(ctx_of "$HOOK_OUT")
+cli_ctx=$(cd "$repo" && AGENTS_WORKFLOW_PROFILES="$prof" bash "$libfile" --context 2>/dev/null)
+err=""
+[ -n "$cli_ctx" ] || err="empty --context output"
+[ "$hook_ctx" = "$cli_ctx" ] || err="${err:+$err; }--context differs from the hook context"
 if [ -z "$err" ]; then pass "$case_name"; else fail_case "$case_name" "$err"; fi
 
 # --- nudge-once ---------------------------------------------------------------
@@ -246,6 +281,32 @@ run_hook "$repo" "$fixtures_dir/scalar.json" "$prof"
 err=""
 [ "$HOOK_RC" -eq 0 ] || err="exit $HOOK_RC"
 [ -z "$HOOK_OUT" ] || err="${err:+$err; }expected no output, got: $HOOK_OUT"
+if [ -z "$err" ]; then pass "$case_name"; else fail_case "$case_name" "$err"; fi
+
+# --- bin-seeded: an absent bin dir gets every script, executable --------------------------
+case_name="bin-seeded"
+repo=$(make_repo "repo" "https://github.com/acme/widgets.git")
+prof=$(copy_profiles "$fixtures_dir/profiles-acme-widgets")
+bin=$(new_root)/bin
+AGENTS_WORKFLOW_BIN="$bin" run_hook "$repo" "$fixtures_dir/empty.json" "$prof"
+err=""
+[ "$HOOK_RC" -eq 0 ] || err="exit $HOOK_RC"
+for script in "$scripts_dir"/*.sh; do
+  dest="$bin/$(basename "$script")"
+  cmp -s "$script" "$dest" || err="${err:+$err; }$(basename "$script") not copied"
+  [ -x "$dest" ] || err="${err:+$err; }$(basename "$script") not executable"
+done
+if [ -z "$err" ]; then pass "$case_name"; else fail_case "$case_name" "$err"; fi
+
+# --- bin-refreshed: a stale script copy is replaced, since scripts are code ---------------
+case_name="bin-refreshed"
+printf 'stale\n' > "$bin/resolve-profile.sh"
+AGENTS_WORKFLOW_BIN="$bin" run_hook "$repo" "$fixtures_dir/empty.json" "$prof"
+err=""
+[ "$HOOK_RC" -eq 0 ] || err="exit $HOOK_RC"
+cmp -s "$scripts_dir/resolve-profile.sh" "$bin/resolve-profile.sh" || err="${err:+$err; }stale copy kept"
+[ -x "$bin/resolve-profile.sh" ] || err="${err:+$err; }refreshed copy not executable"
+compgen -G "$bin/*.tmp.*" >/dev/null && err="${err:+$err; }temp file left behind"
 if [ -z "$err" ]; then pass "$case_name"; else fail_case "$case_name" "$err"; fi
 
 exit $overall

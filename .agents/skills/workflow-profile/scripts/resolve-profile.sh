@@ -198,7 +198,23 @@ profile_verify_commands() {
   return 0
 }
 
-# CLI: `bash resolve-profile.sh [--rows|--field <Field>|--verify-commands|--files] [cwd]` — the same resolution the hooks
+# profile_context — prints the block the session-start hook injects (header, rows, verify commands,
+# tracker pointer). Call after resolve_profile, when profile_resolved is true.
+profile_context() {
+  local org_label="none" repo_label="none" verify
+  [ -n "$PROFILE_ORG_FILE" ] && org_label="$PROFILE_OWNER"
+  [ -n "$PROFILE_REPO_FILE" ] && repo_label="$PROFILE_REPO"
+  printf 'Workflow profile resolved (org: %s, repo override: %s). Files: %s; %s. Skills read these rows from context and re-read the files only when absent.\n' \
+    "$org_label" "$repo_label" "${PROFILE_ORG_FILE:-none}" "${PROFILE_REPO_FILE:-none}"
+  profile_rows
+  verify=$(profile_verify_commands 2>/dev/null)
+  printf 'Verify commands (<dir><TAB><command>, none when empty):\n%s\n' "${verify:-none}"
+  if [ -n "$PROFILE_ORG_FILE" ] && grep -q '^## Tracker rules' "$PROFILE_ORG_FILE" 2>/dev/null; then
+    printf 'Tracker rules live in %s under ## Tracker rules.\n' "$PROFILE_ORG_FILE"
+  fi
+}
+
+# CLI: `bash resolve-profile.sh [--rows|--field <Field>|--verify-commands|--files|--context] [cwd]` — the same resolution the hooks
 # use, for a skill that finds no profile rows in context. Sourcing the file runs none of this.
 if [ "${BASH_SOURCE[0]}" = "$0" ]; then
   mode="${1:---rows}"
@@ -215,7 +231,8 @@ if [ "${BASH_SOURCE[0]}" = "$0" ]; then
     --rows) profile_rows ;;
     --field) profile_field "$field"; printf '\n' ;;
     --verify-commands) profile_verify_commands ;;
+    --context) profile_context ;;
     --files) printf '%s\n%s\n' "${PROFILE_ORG_FILE:-none}" "${PROFILE_REPO_FILE:-none}" ;;
-    *) printf 'usage: resolve-profile.sh [--rows|--field <Field>|--verify-commands|--files] [cwd]\n' >&2; exit 2 ;;
+    *) printf 'usage: resolve-profile.sh [--rows|--field <Field>|--verify-commands|--files|--context] [cwd]\n' >&2; exit 2 ;;
   esac
 fi

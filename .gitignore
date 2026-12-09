@@ -18,6 +18,8 @@
 # per-machine nudge markers
 .agents/workflow-profiles/.asked/*
 !.agents/workflow-profiles/.asked/.gitkeep
+# generated: the session-start hook copies the workflow-profile scripts here
+.agents/workflow-profiles/bin/
 !.agents/skills/
 .agents/skills/*
 !.agents/skills/README.md
